@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elite 2026 - v47 Command Center</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg: #020617; --card: #0f172a; --text: #f1f5f9; --subtext: #94a3b8;
+            --primary: #22c55e; --danger: #f43f5e; --accent: #3b82f6; 
+            --glow: #06b6d4; --purple: #a855f7; --gold: #fbbf24; --border: #1e293b;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; padding: 0; color: var(--text); line-height: 1.6; }
+        
+        header { display: flex; justify-content: space-between; align-items: center; padding: 15px 40px; background: #010409; border-bottom: 1px solid var(--border); }
+        .system-status { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--glow); text-transform: uppercase; letter-spacing: 2px; }
+        
+        .bk-brand { text-align: right; line-height: 0.8; }
+        .bk-monogram { font-weight: 900; font-size: 2.4rem; letter-spacing: -3px; color: var(--text); }
+        .bk-est { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--subtext); text-transform: uppercase; letter-spacing: 1px; display: block; margin-top: -2px; }
+
+        .nav-tabs { background: #010409; display: flex; padding: 0 40px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .tab-link { padding: 15px 20px; color: var(--subtext); cursor: pointer; border: none; background: transparent; font-weight: 700; font-size: 0.8rem; border-bottom: 3px solid transparent; text-transform: uppercase; }
+        .tab-link.active { color: var(--glow); border-bottom: 3px solid var(--glow); }
+
+        .container { max-width: 1400px; margin: auto; padding: 20px; }
+        .dash-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 15px; margin-bottom: 15px; }
+        .dash-card { background: var(--card); border-radius: 8px; padding: 18px; border: 1px solid var(--border); position: relative; }
+        
+        .col-3 { grid-column: span 3; } .col-4 { grid-column: span 4; } .col-6 { grid-column: span 6; } .col-8 { grid-column: span 8; } .col-12 { grid-column: span 12; }
+        @media (max-width: 1000px) { .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; } }
+
+        .dash-val { font-size: 1.8rem; font-weight: 900; margin: 2px 0; letter-spacing: -1px; }
+        .dash-label { font-size: 0.6rem; font-weight: 800; color: var(--subtext); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; display: block;}
+        .section-divider { grid-column: span 12; padding: 10px 0; color: var(--subtext); font-family: 'JetBrains Mono'; font-size: 0.65rem; text-transform: uppercase; border-bottom: 1px solid var(--border); margin-top: 15px; }
+
+        .settle-btn { border: none; padding: 6px 12px; border-radius: 4px; font-weight: 900; cursor: pointer; color: white; font-size: 0.65rem; margin-left: 5px;}
+        .btn-w { background: var(--primary); } .btn-l { background: var(--danger); } .btn-p { background: #475569; }
+
+        .stat-table { width: 100%; border-collapse: collapse; }
+        .stat-table td { padding: 8px 0; border-bottom: 1px solid #1e293b; font-size: 0.72rem; }
+        .stat-unit { text-align: right; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+        
+        .month-nav { display: flex; gap: 6px; margin-bottom: 15px; overflow-x: auto; white-space: nowrap; }
+        .month-btn { padding: 5px 12px; border: 1px solid var(--border); background: var(--card); color: var(--subtext); border-radius: 4px; cursor: pointer; font-size: 0.7rem; font-weight: 700; }
+        .month-btn.active { background: var(--glow); color: var(--bg); border-color: var(--glow); }
+
+        .btn-add { background: var(--glow); color: var(--bg); border: none; font-weight: 900; cursor: pointer; padding: 12px; border-radius: 6px; width: 100%; text-transform: uppercase; }
+        input, select { padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: #020617; color: var(--text); width: 100%; font-size: 0.85rem; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <div class="system-status">● Command Center v47</div>
+        <div style="font-weight: 800; font-size: 1rem;" id="headerDate">April 23, 2026</div>
+    </div>
+    <div class="bk-brand">
+        <div class="bk-monogram">BK</div>
+        <span class="bk-est">Est. 1975</span>
+    </div>
+</header>
+
+<nav class="nav-tabs">
+    <button class="tab-link active" onclick="switchTab('dashTab')">Command Center</button>
+    <button class="tab-link" onclick="switchTab('ledgerTab')">Lock It In</button>
+    <button class="tab-link" onclick="switchTab('bankrollTab')">Config</button>
+</nav>
+
+<div id="dashTab" class="tab-content active">
+    <div class="container">
+        <div class="dash-grid">
+            <div class="section-divider">Live Action Queue</div>
+            <div class="dash-card col-12" id="pendingActionList" style="border-left: 4px solid var(--gold); min-height: 50px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="dash-card col-8">
+                <span class="dash-label">Cumulative Equity Curve</span>
+                <div style="height: 180px;"><canvas id="profitChart"></canvas></div>
+            </div>
+            <div class="dash-card col-4" style="border-top: 4px solid var(--purple);">
+                <span class="dash-label">Season Total</span>
+                <div id="dashYTD" class="dash-val">$0.00</div>
+                <div id="dashYTDUnits" style="margin-top:5px; color:var(--glow); font-weight:700; font-size:0.85rem;">0.00u</div>
+                <div id="dashYTDROI" style="font-size:0.7rem; color:var(--subtext); margin-top:5px;">ROI: 0.00%</div>
+            </div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="section-divider">Year-To-Date Aggregate Report</div>
+            <div class="dash-card col-3"><span class="dash-label">YTD Wager Types</span><table class="stat-table"><tbody id="ytdTypeTable"></tbody></table></div>
+            <div class="dash-card col-3"><span class="dash-label">YTD Leagues</span><table class="stat-table"><tbody id="ytdLeagueTable"></tbody></table></div>
+            <div class="dash-card col-3"><span class="dash-label">YTD Books</span><table class="stat-table"><tbody id="ytdBookTable"></tbody></table></div>
+            <div class="dash-card col-3"><span class="dash-label">YTD Days</span><table class="stat-table"><tbody id="ytdDayTable"></tbody></table></div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="section-divider">Monthly Performance Focus</div>
+            <div class="col-12"><div class="month-nav" id="dashMonthNav"></div></div>
+            <div class="dash-card col-12" style="background:rgba(255,255,255,0.02); padding:10px; border:none; margin-bottom:-10px;">
+                <div id="dashMonthProfit" class="dash-val">$0.00</div>
+                <div id="activeUnitDisplay" style="font-family:'JetBrains Mono'; font-size:0.7rem; color:var(--subtext);"></div>
+            </div>
+            <div class="dash-card col-3"><span class="dash-label">MTD Types</span><table class="stat-table"><tbody id="mTypeTable"></tbody></table></div>
+            <div class="dash-card col-3"><span class="dash-label">MTD Leagues</span><table class="stat-table"><tbody id="mLeagueTable"></tbody></table></div>
+            <div class="dash-card col-3"><span class="dash-label">MTD Books</span><table class="stat-table"><tbody id="mBookTable"></tbody></table></div>
+            <div class="dash-card col-3"><span class="dash-label">MTD Days</span><table class="stat-table"><tbody id="mDayTable"></tbody></table></div>
+        </div>
+    </div>
+</div>
+
+<div id="ledgerTab" class="tab-content">
+    <div class="container">
+        <div class="month-nav" id="ledgerMonthNav"></div>
+        <div class="dash-card" style="margin-bottom:20px; border-left:4px solid var(--glow); background: #010409;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:10px; align-items: flex-end;">
+                <div><span class="dash-label">Game Date</span><input type="date" id="gameDate"></div>
+                <div><span class="dash-label">Matchup</span><input type="text" id="event" placeholder="Team/Fighter"></div>
+                <div><span class="dash-label">Book</span><select id="bookSelect">
+                    <option>Bally's</option><option>Caesars</option><option>Circa</option><option>Draft Kings</option>
+                    <option>Fanatics</option><option>FanDuel</option><option>MGM</option><option>Score</option>
+                </select></div>
+                <div><span class="dash-label">League</span><select id="sport"><option>MLB</option><option>NBA</option><option>NHL</option><option>NFL</option><option>NCAAB</option><option>UFC</option></select></div>
+                <div><span class="dash-label">Type</span><select id="playType">
+                    <option>ML</option><option>Spread</option><option>Totals</option><option>Over</option><option>Under</option><option>Prop</option><option>Parlay</option>
+                </select></div>
+                <div><span class="dash-label">Odds</span><input type="number" id="odds" placeholder="-110"></div>
+                <div><span class="dash-label">Units</span><input type="number" id="playUnits" value="1.00" step="0.01" oninput="autoCalcStake()"></div>
+                <div><span class="dash-label">Stake ($)</span><input type="number" id="stake" step="0.01"></div>
+                <button class="btn-add" onclick="addBet()">Lock It In</button>
+            </div>
+        </div>
+        <div id="ledgerList" style="background: var(--card); border-radius: 8px; border: 1px solid var(--border);"></div>
+    </div>
+</div>
+
+<div id="bankrollTab" class="tab-content">
+    <div class="container">
+        <div class="dash-card col-12" style="border-left: 4px solid var(--purple);">
+            <span class="dash-label">Monthly Unit Configuration</span>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:15px; align-items: flex-end;">
+                <div><span class="dash-label">Month</span><select id="snapMonth"><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3" selected>Apr</option><option value="4">May</option><option value="5">Jun</option></select></div>
+                <div><span class="dash-label">Bankroll ($)</span><input type="number" id="snapBalance" placeholder="0.00" step="0.01"></div>
+                <div><span class="dash-label">Risk %</span><input type="number" id="snapPct" value="1.00" step="0.01"></div>
+                <button onclick="addSnapshot()" class="btn-add" style="background:var(--purple); color:white;">Update Config</button>
+            </div>
+        </div>
+
+        <div class="dash-grid" style="margin-top: 30px;">
+            <div class="section-divider">System Maintenance & 2027 Migration</div>
+            <div class="dash-card col-6" style="border-left: 4px solid var(--accent);">
+                <span class="dash-label">Export / Backup Data</span>
+                <p style="font-size: 0.7rem; color: var(--subtext);">Copy this string to save your history externally.</p>
+                <textarea id="backupArea" readonly style="width:100%; height:80px; font-family:'JetBrains Mono'; font-size:0.6rem; background:#010409; color:var(--glow); padding:10px; border:1px solid var(--border); border-radius:4px; margin-bottom:10px;"></textarea>
+                <button onclick="exportData()" class="btn-add" style="background:var(--accent); color:white; padding:8px;">Generate Backup</button>
+            </div>
+            
+            <div class="dash-card col-6" style="border-left: 4px solid var(--danger);">
+                <span class="dash-label">Import / Master Reset</span>
+                <p style="font-size: 0.7rem; color: var(--subtext);">Restore from backup or wipe for a new season.</p>
+                <input type="text" id="importInput" placeholder="Paste backup string here..." style="margin-bottom:10px;">
+                <div style="display:flex; gap:10px;">
+                    <button onclick="importData()" class="btn-add" style="background:var(--primary); color:white; padding:8px; flex:1;">Restore</button>
+                    <button onclick="masterReset()" class="btn-add" style="background:var(--danger); color:white; padding:8px; flex:1;">Clear All</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'elite_2026_v47';
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const leagues = ["MLB", "NBA", "NHL", "NFL", "NCAAB", "UFC"];
+    const books = ["Bally's", "Caesars", "Circa", "Draft Kings", "Fanatics", "FanDuel", "MGM", "Score"];
+    const types = ["ML", "Spread", "Totals", "Over", "Under", "Prop", "Parlay"];
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { bets: [], snapshots: [] };
+    let selectedMonthIdx = new Date().getMonth();
+    let profitChart = null;
+
+    function switchTab(t) {
+        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+        document.querySelectorAll(".tab-link").forEach(l => l.classList.remove("active"));
+        document.getElementById(t).classList.add("active");
+        event.currentTarget.classList.add("active");
+        renderAll();
+    }
+
+    function getUnit(idx) {
+        const s = state.snapshots.find(x => x.monthIdx == idx);
+        return s ? parseFloat(s.unit) : 100.00;
+    }
+
+    function autoCalcStake() {
+        const uVal = parseFloat(document.getElementById('playUnits').value);
+        if(!isNaN(uVal)) document.getElementById('stake').value = (uVal * getUnit(selectedMonthIdx)).toFixed(2);
+    }
+
+    function resetInputs() {
+        document.getElementById('event').value = '';
+        document.getElementById('odds').value = '';
+        document.getElementById('stake').value = '';
+        document.getElementById('gameDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('playUnits').value = '1.00';
+    }
+
+    function addBet() {
+        const odds = parseFloat(document.getElementById('odds').value);
+        const stake = parseFloat(document.getElementById('stake').value);
+        const dateVal = document.getElementById('gameDate').value;
+        if(isNaN(odds) || isNaN(stake) || !dateVal) return;
+        
+        const dObj = new Date(dateVal);
+        const dow = dObj.getUTCDay(); 
+        const mIdx = dObj.getUTCMonth();
+
+        state.bets.push({
+            id: Date.now(), monthIdx: mIdx, event: document.getElementById('event').value || 'New Play',
+            book: document.getElementById('bookSelect').value, sport: document.getElementById('sport').value,
+            playType: document.getElementById('playType').value, odds, stake, status: 'Pending', 
+            dayOfWeek: dow, dateStr: dateVal
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        resetInputs();
+        renderAll();
+    }
+
+    function settle(id, res) {
+        const b = state.bets.find(x => x.id === id);
+        if(b) { b.status = res; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+    }
+
+    function deleteBet(id) {
+        if(confirm("Delete this entry?")) {
+            state.bets = state.bets.filter(b => b.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+        }
+    }
+
+    function addSnapshot() {
+        const m = document.getElementById('snapMonth').value;
+        const bal = parseFloat(document.getElementById('snapBalance').value);
+        const pct = parseFloat(document.getElementById('snapPct').value);
+        if(!isNaN(bal)) {
+            state.snapshots = state.snapshots.filter(s => s.monthIdx != m);
+            state.snapshots.push({ monthIdx: m, balance: bal, pct: pct, unit: (bal * (pct/100)).toFixed(2) });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+        }
+    }
+
+    function exportData() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        document.getElementById('backupArea').value = data;
+        alert("Backup generated! Copy the text from the box.");
+    }
+
+    function importData() {
+        const str = document.getElementById('importInput').value;
+        if(!str) return;
+        try {
+            JSON.parse(str);
+            localStorage.setItem(STORAGE_KEY, str);
+            alert("Data Restored Successfully.");
+            location.reload();
+        } catch(e) {
+            alert("Invalid backup string.");
+        }
+    }
+
+    function masterReset() {
+        if(confirm("WARNING: This will permanently delete all 2026 data. Are you sure?")) {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+    }
+
+    function renderAll() {
+        ['dashMonthNav', 'ledgerMonthNav'].forEach(n => {
+            document.getElementById(n).innerHTML = months.map((m, i) => `<button class="month-btn ${i == selectedMonthIdx ? 'active' : ''}" onclick="selectedMonthIdx=${i}; renderAll();">${m}</button>`).join('');
+        });
+
+        const currentUnit = getUnit(selectedMonthIdx);
+        document.getElementById('activeUnitDisplay').innerText = `MTD UNIT BASIS: $${currentUnit.toFixed(2)}`;
+
+        let yPL=0, mPL=0, yUnits=0, yRisk=0;
+        let monthlyProfits = new Array(12).fill(0);
+        let yStats = { types: {}, leagues: {}, books: {}, days: {} };
+        let mStats = { types: {}, leagues: {}, books: {}, days: {} };
+        
+        const init = (obj) => {
+            types.forEach(t => obj.types[t]={p:0, r:0});
+            leagues.forEach(l => obj.leagues[l]={p:0, r:0});
+            books.forEach(b => obj.books[b]={p:0, r:0});
+            weekdays.forEach(d => obj.days[d]={p:0, r:0});
+        };
+        init(yStats); init(mStats);
+
+        const ledger = document.getElementById('ledgerList'); ledger.innerHTML = '';
+        const pList = document.getElementById('pendingActionList'); pList.innerHTML = '';
+
+        state.bets.forEach(b => {
+            let p = 0;
+            const bUnit = getUnit(b.monthIdx);
+            const dName = weekdays[b.dayOfWeek];
+            
+            if(b.status !== 'Pending') {
+                yRisk += b.stake;
+                if(b.status === 'Win') p = (b.odds > 0) ? (b.stake * (b.odds/100)) : (b.stake / (Math.abs(b.odds)/100));
+                else if(b.status === 'Loss') p = -b.stake;
+                
+                yPL += p; yUnits += (p / bUnit);
+                monthlyProfits[b.monthIdx] += p;
+
+                yStats.types[b.playType].p += p; yStats.types[b.playType].r += b.stake;
+                yStats.leagues[b.sport].p += p; yStats.leagues[b.sport].r += b.stake;
+                yStats.books[b.book].p += p; yStats.books[b.book].r += b.stake;
+                yStats.days[dName].p += p; yStats.days[dName].r += b.stake;
+
+                if(b.monthIdx == selectedMonthIdx) {
+                    mPL += p;
+                    mStats.types[b.playType].p += p; mStats.types[b.playType].r += b.stake;
+                    mStats.leagues[b.sport].p += p; mStats.leagues[b.sport].r += b.stake;
+                    mStats.books[b.book].p += p; mStats.books[b.book].r += b.stake;
+                    mStats.days[dName].p += p; mStats.days[dName].r += b.stake;
+                }
+            }
+
+            if(b.monthIdx == selectedMonthIdx) {
+                ledger.insertAdjacentHTML('afterbegin', `<div style="display:grid; grid-template-columns: 1fr 2.5fr 1fr 1fr 1fr 50px; padding:10px; border-bottom:1px solid var(--border); font-size:0.72rem; align-items:center;">
+                    <div style="color:var(--subtext)">${b.dateStr ? b.dateStr.slice(5) : dName}</div>
+                    <div><b>${b.event}</b> <span style="font-size:0.6rem; color:var(--glow)">[${b.playType}]</span></div>
+                    <div style="font-size:0.65rem">${b.book}</div>
+                    <div style="color:var(--subtext)">${b.status}</div>
+                    <div style="color:${p>=0 && b.status!=='Pending'?'var(--primary)':'var(--danger)'}; text-align:right;">${b.status==='Pending' ? '$'+b.stake.toFixed(2) : '$'+p.toFixed(2)}</div>
+                    <button onclick="deleteBet(${b.id})" style="background:transparent; border:none; color:var(--subtext); cursor:pointer;">×</button>
+                </div>`);
+            }
+
+            if(b.status === 'Pending') {
+                pList.insertAdjacentHTML('beforeend', `<div style="background:var(--card); padding:10px; border-radius:6px; font-size:0.72rem; border:1px solid var(--gold); min-width:220px;">
+                    <div style="color:var(--gold); font-size:0.6rem; text-transform:uppercase; font-weight:800; margin-bottom:4px;">${b.dateStr || ''} | ${b.sport} ${b.playType}</div>
+                    <div><b>${b.event}</b></div>
+                    <div style="color:var(--subtext); font-size:0.65rem;">${b.book} | Risk: $${b.stake.toFixed(2)}</div>
+                    <div style="margin-top:8px; display:flex; gap:5px;">
+                        <button onclick="settle(${b.id}, 'Win')" class="settle-btn btn-w" style="flex:1">WIN</button> 
+                        <button onclick="settle(${b.id}, 'Loss')" class="settle-btn btn-l" style="flex:1">LOSS</button>
+                        <button onclick="settle(${b.id}, 'Push')" class="settle-btn btn-p" style="flex:1">PUSH</button>
+                    </div>
+                </div>`);
+            }
+        });
+
+        const fill = (id, data, keys, isUnit) => {
+            document.getElementById(id).innerHTML = keys.map(k => {
+                const s = data[k]; if(!s || s.r == 0) return '';
+                const roi = (s.p / s.r * 100).toFixed(2);
+                const val = isUnit ? (s.p / (currentUnit||1)).toFixed(2) + 'u' : '$' + s.p.toFixed(2);
+                return `<tr><td>${k}</td><td class="stat-unit" style="color:${s.p>=0?'var(--primary)':'var(--danger)'}">${val} <span style="font-size:0.55rem; opacity:0.6">(${roi}%)</span></td></tr>`;
+            }).join('');
+        };
+
+        fill('ytdTypeTable', yStats.types, types, false);
+        fill('ytdLeagueTable', yStats.leagues, leagues, false);
+        fill('ytdBookTable', yStats.books, books, false);
+        fill('ytdDayTable', yStats.days, weekdays, false);
+
+        fill('mTypeTable', mStats.types, types, true);
+        fill('mLeagueTable', mStats.leagues, leagues, true);
+        fill('mBookTable', mStats.books, books, true);
+        fill('mDayTable', mStats.days, weekdays, true);
+
+        document.getElementById('dashYTD').innerText = `$${yPL.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+        document.getElementById('dashYTDUnits').innerText = `${yUnits.toFixed(2)}u Total Gain`;
+        document.getElementById('dashYTDROI').innerText = `Overall ROI: ${(yPL/(yRisk||1)*100).toFixed(2)}%`;
+        document.getElementById('dashMonthProfit').innerText = `$${mPL.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+        document.getElementById('dashMonthProfit').style.color = mPL >= 0 ? 'var(--primary)' : 'var(--danger)';
+        updateChart(monthlyProfits);
+    }
+
+    function updateChart(data) {
+        let cum = 0; const cData = data.map(v => cum += v);
+        const ctx = document.getElementById('profitChart').getContext('2d');
+        if(profitChart) profitChart.destroy();
+        profitChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: months, datasets: [{ data: cData, borderColor: '#06b6d4', borderWidth: 3, pointRadius: 4, fill: true, backgroundColor: 'rgba(6,182,212,0.1)', tension: 0.3 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 } } }, y: { grid: { color: '#1e293b' }, ticks: { color: '#64748b', font: { size: 9 } } } } }
+        });
+    }
+
+    window.onload = function() {
+        resetInputs();
+        const opts = { month: 'long', day: 'numeric', year: 'numeric' };
+        document.getElementById('headerDate').innerText = new Date().toLocaleDateString('en-US', opts);
+        renderAll();
+    };
+</script>
+</body>
+</html>
